@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 Soundboard 🎤</title>
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23333'/%3E%3Crect x='4' y='4' width='6' height='6' rx='1' fill='%234CAF50'/%3E%3Crect x='13' y='4' width='6' height='6' rx='1' fill='%232196F3'/%3E%3Crect x='22' y='4' width='6' height='6' rx='1' fill='%23FF9800'/%3E%3Crect x='4' y='13' width='6' height='6' rx='1' fill='%23f44336'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1' fill='%239C27B0'/%3E%3Crect x='22' y='13' width='6' height='6' rx='1' fill='%234CAF50'/%3E%3Crect x='4' y='22' width='6' height='6' rx='1' fill='%232196F3'/%3E%3Crect x='13' y='22' width='6' height='6' rx='1' fill='%23FF9800'/%3E%3Crect x='22' y='22' width='6' height='6' rx='1' fill='%23f44336'/%3E%3C/svg%3E">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: white;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .mode-toggle {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .mode-toggle.record {
+            background: #f44336;
+        }
+
+        .count-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .count-btn {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .count-btn:hover {
+            background: #555;
+        }
+
+        .count-display {
+            font-size: 18px;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .bottom-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .storage-summary {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 5px;
+            min-width: 150px;
+        }
+
+        .storage-bar {
+            width: 120px;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .storage-used {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50 0%, #FF9800 70%, #f44336 90%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .storage-text {
+            font-size: 11px;
+            color: #aaa;
+            text-align: right;
+        }
+
+        .soundboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .sound-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .title-row {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .title-input-row {
+            display: flex;
+            align-items: center;
+        }
+
+        .edit-btn {
+            background: #FF9800;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            flex: 1;
+            display: none;
+        }
+
+        .edit-btn.has-sound.record-mode {
+            display: block;
+        }
+
+        .edit-btn:hover {
+            background: #F57C00;
+        }
+
+        .clear-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            flex: 1;
+            display: none;
+        }
+
+        .clear-btn.has-sound.record-mode {
+            display: block;
+        }
+
+        .clear-btn:hover {
+            background: #d32f2f;
+        }
+
+        .icons-row {
+            display: flex;
+            gap: 5px;
+            justify-content: space-between;
+        }
+
+        .icons-row button {
+            padding: 2px 4px;
+            font-size: 20px;
+        }
+
+        .drag-btn {
+            background: #9C27B0;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: grab;
+            flex: 1;
+            display: none;
+        }
+
+        .drag-btn:active {
+            cursor: grabbing;
+        }
+
+        .drag-btn.has-sound.record-mode {
+            display: block;
+        }
+
+        .drag-btn:hover {
+            background: #7B1FA2;
+        }
+
+        /* SortableJS styles */
+        .sortable-ghost {
+            opacity: 0.4;
+        }
+
+        .sortable-chosen {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .sortable-drag {
+            transform: rotate(5deg);
+            opacity: 0.8;
+        }
+
+        .sound-item.sortable-chosen .sound-btn {
+            background: #9C27B0 !important;
+            border-color: #7B1FA2 !important;
+        }
+
+        .sound-btn {
+            background: #333;
+            color: white;
+            border: 2px solid #555;
+            padding: 20px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            word-wrap: break-word;
+            transition: all 0.2s;
+        }
+
+        .sound-title-input {
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid #555;
+            background: #333;
+            color: white;
+            font-size: 12px;
+            text-align: center;
+            flex: 1;
+            min-width: 0;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .sound-title-input.record-mode {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .sound-btn:hover {
+            background: #444;
+            border-color: #777;
+        }
+
+        .sound-btn.has-sound {
+            background: #2196F3;
+            border-color: #1976D2;
+        }
+
+        .sound-btn.has-sound.record-mode {
+            background: #f44336;
+            border-color: #d32f2f;
+        }
+
+        /* Empty buttons in play mode should be semi-transparent */
+        .sound-btn:not(.has-sound):not(.record-mode) {
+            opacity: 0.2;
+        }
+
+        /* Hide title row completely in play mode */
+        .title-row {
+            display: none;
+        }
+
+        .title-row.record-mode {
+            display: flex;
+        }
+
+        .sound-btn.recording {
+            background: #f44336;
+            border-color: #d32f2f;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .sound-btn.playing {
+            background: #4CAF50;
+            border-color: #388E3C;
+        }
+
+        .sound-btn.processing {
+            background: #9C27B0;
+            border-color: #7B1FA2;
+            cursor: not-allowed;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Audio Editor Modal */
+        .audio-editor-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .audio-editor-modal.active {
+            display: flex;
+        }
+
+        .audio-editor {
+            background: #2a2a2a;
+            border-radius: 12px;
+            padding: 20px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .editor-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .close-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .waveform-container {
+            position: relative;
+            background: #1a1a1a;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            height: 150px;
+            overflow: hidden;
+        }
+
+        .waveform-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .playback-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #4CAF50;
+            box-shadow: 0 0 4px rgba(76, 175, 80, 0.8);
+            z-index: 10;
+            display: none;
+            transition: left 0.1s linear;
+        }
+
+        .trim-controls {
+            margin-bottom: 20px;
+        }
+
+        .trim-slider {
+            position: relative;
+            height: 40px;
+            background: #333;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+
+        .slider-track {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: #555;
+            transform: translateY(-50%);
+        }
+
+        .slider-range {
+            position: absolute;
+            top: 50%;
+            height: 4px;
+            background: #4CAF50;
+            transform: translateY(-50%);
+        }
+
+        .slider-handle {
+            position: absolute;
+            top: 50%;
+            width: 20px;
+            height: 20px;
+            background: #4CAF50;
+            border-radius: 50%;
+            cursor: pointer;
+            transform: translate(-50%, -50%);
+            border: 2px solid white;
+        }
+
+        .slider-handle:hover {
+            background: #45a049;
+        }
+
+        .time-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 5px;
+        }
+
+        .editor-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .editor-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .editor-btn:hover {
+            background: #45a049;
+        }
+
+        .editor-btn.secondary {
+            background: #2196F3;
+        }
+
+        .editor-btn.secondary:hover {
+            background: #1976D2;
+        }
+
+        @media (max-width: 600px) {
+            .soundboard {
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            }
+
+            .sound-btn {
+                min-height: 70px;
+                padding: 15px 8px;
+                font-size: 12px;
+            }
+
+            .sound-title-input {
+                font-size: 11px;
+                padding: 4px 6px;
+            }
+
+            .controls {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .audio-editor {
+                width: 95%;
+                padding: 15px;
+            }
+
+            .waveform-container {
+                height: 120px;
+            }
+
+            .bottom-controls {
+                flex-direction: column;
+                align-items: center;
+                gap: 15px;
+            }
+
+            .storage-summary {
+                align-items: center;
+            }
+
+            .storage-text {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 Soundboard 🎤</h1>
+        </div>
+
+        <div class="controls">
+            <button class="mode-toggle" id="modeToggle">Play Mode</button>
+        </div>
+
+        <div class="soundboard" id="soundboard">
+        </div>
+
+        <div class="bottom-controls">
+            <div class="count-controls">
+                <button class="count-btn" id="decreaseBtn">-</button>
+                <span class="count-display" id="buttonCount">30</span>
+                <button class="count-btn" id="increaseBtn">+</button>
+            </div>
+            <div class="storage-summary" id="storageSummary">
+                <div class="storage-bar">
+                    <div class="storage-used" id="storageUsed"></div>
+                </div>
+                <div class="storage-text" id="storageText">Calculating...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Editor Modal -->
+    <div class="audio-editor-modal" id="audioEditorModal">
+        <div class="audio-editor">
+            <div class="editor-header">
+                <div class="editor-title">Edit Audio Clip</div>
+                <button class="close-btn" id="closeEditor">×</button>
+            </div>
+
+            <div class="waveform-container">
+                <canvas class="waveform-canvas" id="waveformCanvas"></canvas>
+                <div class="playback-line" id="playbackLine"></div>
+            </div>
+
+            <div class="trim-controls">
+                <div class="trim-slider" id="trimSlider">
+                    <div class="slider-track"></div>
+                    <div class="slider-range" id="sliderRange"></div>
+                    <div class="slider-handle" id="startHandle" data-handle="start"></div>
+                    <div class="slider-handle" id="endHandle" data-handle="end"></div>
+                </div>
+                <div class="time-labels">
+                    <span id="startTime">0:00</span>
+                    <span id="endTime">0:00</span>
+                </div>
+            </div>
+
+            <div class="editor-controls">
+                <button class="editor-btn secondary" id="playPreview">Play Preview</button>
+                <button class="editor-btn" id="applyTrim">Apply Trim</button>
+                <button class="editor-btn secondary" id="cancelEdit">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Soundboard {
+            constructor() {
+                this.isRecordMode = false;
+                this.buttonCount = 30;
+                this.sounds = {};
+                this.mediaRecorder = null;
+                this.recordingButton = null;
+                this.audioChunks = [];
+
+                this.initElements();
+                this.loadFromStorage();
+                this.createButtons();
+                this.bindEvents();
+                this.initSortable();
+                this.updateStorageSummary();
+            }
+
+            initElements() {
+                this.modeToggle = document.getElementById('modeToggle');
+                this.soundboard = document.getElementById('soundboard');
+                this.buttonCountDisplay = document.getElementById('buttonCount');
+                this.decreaseBtn = document.getElementById('decreaseBtn');
+                this.increaseBtn = document.getElementById('increaseBtn');
+
+                // Storage summary elements
+                this.storageSummary = document.getElementById('storageSummary');
+                this.storageUsed = document.getElementById('storageUsed');
+                this.storageText = document.getElementById('storageText');
+
+                // Audio editor elements
+                this.audioEditorModal = document.getElementById('audioEditorModal');
+                this.waveformCanvas = document.getElementById('waveformCanvas');
+                this.trimSlider = document.getElementById('trimSlider');
+                this.sliderRange = document.getElementById('sliderRange');
+                this.startHandle = document.getElementById('startHandle');
+                this.endHandle = document.getElementById('endHandle');
+                this.startTimeLabel = document.getElementById('startTime');
+                this.endTimeLabel = document.getElementById('endTime');
+                this.playPreviewBtn = document.getElementById('playPreview');
+                this.applyTrimBtn = document.getElementById('applyTrim');
+                this.cancelEditBtn = document.getElementById('cancelEdit');
+                this.closeEditorBtn = document.getElementById('closeEditor');
+                this.playbackLine = document.getElementById('playbackLine');
+
+                this.currentEditIndex = null;
+                this.originalAudioBuffer = null;
+                this.trimStart = 0;
+                this.trimEnd = 1;
+                this.previewAudio = null;
+            }
+
+            bindEvents() {
+                this.modeToggle.addEventListener('click', () => this.toggleMode());
+                this.decreaseBtn.addEventListener('click', () => this.changeButtonCount(-1));
+                this.increaseBtn.addEventListener('click', () => this.changeButtonCount(1));
+
+                // Audio editor events
+                this.closeEditorBtn.addEventListener('click', () => this.closeAudioEditor());
+                this.cancelEditBtn.addEventListener('click', () => this.closeAudioEditor());
+                this.applyTrimBtn.addEventListener('click', () => this.applyTrim());
+                this.playPreviewBtn.addEventListener('click', () => this.playPreview());
+
+                // Slider events
+                this.bindSliderEvents();
+
+                // Close modal on background click
+                this.audioEditorModal.addEventListener('click', (e) => {
+                    if (e.target === this.audioEditorModal) {
+                        this.closeAudioEditor();
+                    }
+                });
+            }
+
+            toggleMode() {
+                this.isRecordMode = !this.isRecordMode;
+
+                if (this.isRecordMode) {
+                    this.modeToggle.textContent = 'Record Mode';
+                    this.modeToggle.classList.add('record');
+                } else {
+                    this.modeToggle.textContent = 'Play Mode';
+                    this.modeToggle.classList.remove('record');
+                    this.stopRecording();
+                }
+
+                // Show/hide title inputs and buttons, change button colors
+                const titleInputs = document.querySelectorAll('.sound-title-input');
+                const titleRows = document.querySelectorAll('.title-row');
+                const dragBtns = document.querySelectorAll('.drag-btn');
+                const editBtns = document.querySelectorAll('.edit-btn');
+                const clearBtns = document.querySelectorAll('.clear-btn');
+                const soundBtns = document.querySelectorAll('.sound-btn');
+
+                titleInputs.forEach(input => {
+                    if (this.isRecordMode) {
+                        input.classList.add('record-mode');
+                    } else {
+                        input.classList.remove('record-mode');
+                    }
+                });
+
+                titleRows.forEach(row => {
+                    if (this.isRecordMode) {
+                        row.classList.add('record-mode');
+                    } else {
+                        row.classList.remove('record-mode');
+                    }
+                });
+
+                dragBtns.forEach(btn => {
+                    const index = parseInt(btn.dataset.index);
+                    if (this.sounds[index]) {
+                        btn.classList.add('has-sound');
+                        if (this.isRecordMode) {
+                            btn.classList.add('record-mode');
+                        } else {
+                            btn.classList.remove('record-mode');
+                        }
+                    } else {
+                        btn.classList.remove('has-sound', 'record-mode');
+                    }
+                });
+
+                editBtns.forEach(btn => {
+                    const index = parseInt(btn.dataset.index);
+                    if (this.sounds[index]) {
+                        btn.classList.add('has-sound');
+                        if (this.isRecordMode) {
+                            btn.classList.add('record-mode');
+                        } else {
+                            btn.classList.remove('record-mode');
+                        }
+                    } else {
+                        btn.classList.remove('has-sound', 'record-mode');
+                    }
+                });
+
+                clearBtns.forEach(btn => {
+                    const index = parseInt(btn.dataset.index);
+                    if (this.sounds[index]) {
+                        btn.classList.add('has-sound');
+                        if (this.isRecordMode) {
+                            btn.classList.add('record-mode');
+                        } else {
+                            btn.classList.remove('record-mode');
+                        }
+                    } else {
+                        btn.classList.remove('has-sound', 'record-mode');
+                    }
+                });
+
+                // Change sound button colors in record mode
+                soundBtns.forEach(btn => {
+                    if (this.isRecordMode) {
+                        btn.classList.add('record-mode');
+                    } else {
+                        btn.classList.remove('record-mode');
+                    }
+                });
+
+                // Enable/disable sortable based on mode
+                if (this.sortable) {
+                    this.sortable.option('disabled', !this.isRecordMode);
+                }
+            }
+
+            changeButtonCount(delta) {
+                const newCount = Math.max(1, Math.min(100, this.buttonCount + delta));
+                if (newCount !== this.buttonCount) {
+                    this.buttonCount = newCount;
+                    this.buttonCountDisplay.textContent = this.buttonCount;
+                    this.createButtons();
+                    // Save button count to storage
+                    this.saveToStorage();
+                }
+            }
+
+            createButtons() {
+                this.soundboard.innerHTML = '';
+
+                for (let i = 0; i < this.buttonCount; i++) {
+                    const soundItem = document.createElement('div');
+                    soundItem.className = 'sound-item';
+
+                    const button = document.createElement('button');
+                    button.className = 'sound-btn';
+                    button.dataset.index = i;
+
+                    const titleInput = document.createElement('input');
+                    titleInput.type = 'text';
+                    titleInput.className = 'sound-title-input';
+                    titleInput.placeholder = `Sound ${i + 1}`;
+                    titleInput.dataset.index = i;
+
+                    if (this.sounds[i]) {
+                        button.textContent = this.sounds[i].title;
+                        button.classList.add('has-sound');
+                        titleInput.value = this.sounds[i].title;
+                    } else {
+                        button.textContent = `Sound ${i + 1}`;
+                        titleInput.value = '';
+                    }
+
+                    // Show input and set button color if in record mode
+                    if (this.isRecordMode) {
+                        titleInput.classList.add('record-mode');
+                        button.classList.add('record-mode');
+                    }
+
+                    button.addEventListener('click', () => this.handleButtonClick(i, button));
+                    titleInput.addEventListener('input', (e) => this.handleTitleChange(i, e.target.value, button));
+
+                    // Create title row structure
+                    const titleRow = document.createElement('div');
+                    titleRow.className = 'title-row';
+
+                    const titleInputRow = document.createElement('div');
+                    titleInputRow.className = 'title-input-row';
+
+                    const iconsRow = document.createElement('div');
+                    iconsRow.className = 'icons-row';
+
+                    // Create buttons
+                    const dragBtn = document.createElement('button');
+                    dragBtn.className = 'drag-btn';
+                    dragBtn.textContent = '⋮⋮';
+                    dragBtn.dataset.index = i;
+                    dragBtn.title = 'Drag to reorder';
+
+                    const editBtn = document.createElement('button');
+                    editBtn.className = 'edit-btn';
+                    editBtn.textContent = '✂';
+                    editBtn.dataset.index = i;
+                    editBtn.title = 'Edit audio clip';
+
+                    const clearBtn = document.createElement('button');
+                    clearBtn.className = 'clear-btn';
+                    clearBtn.textContent = '×';
+                    clearBtn.dataset.index = i;
+                    clearBtn.title = 'Clear sound';
+
+                    // Show buttons if sound exists
+                    if (this.sounds[i]) {
+                        dragBtn.classList.add('has-sound');
+                        editBtn.classList.add('has-sound');
+                        clearBtn.classList.add('has-sound');
+                        if (this.isRecordMode) {
+                            dragBtn.classList.add('record-mode');
+                            editBtn.classList.add('record-mode');
+                            clearBtn.classList.add('record-mode');
+                        }
+                    }
+
+                    // Show title row if in record mode
+                    if (this.isRecordMode) {
+                        titleRow.classList.add('record-mode');
+                    }
+
+                    // Event listeners
+                    editBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.openAudioEditor(i);
+                    });
+
+                    clearBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.clearSound(i);
+                    });
+
+                    // Make the sound item draggable by adding data attribute
+                    soundItem.dataset.soundIndex = i;
+
+                    // Assemble the structure
+                    titleInputRow.appendChild(titleInput);
+                    iconsRow.appendChild(dragBtn);
+                    iconsRow.appendChild(editBtn);
+                    iconsRow.appendChild(clearBtn);
+                    titleRow.appendChild(titleInputRow);
+                    titleRow.appendChild(iconsRow);
+
+                    soundItem.appendChild(button);
+                    soundItem.appendChild(titleRow);
+                    this.soundboard.appendChild(soundItem);
+                }
+
+                // Reinitialize sortable after creating buttons
+                this.initSortable();
+            }
+
+            async handleButtonClick(index, button) {
+                // Don't allow clicks during processing
+                if (button.disabled || button.classList.contains('processing')) {
+                    return;
+                }
+
+                if (this.isRecordMode) {
+                    await this.handleRecording(index, button);
+                } else {
+                    this.playSound(index, button);
+                }
+            }
+
+            async handleRecording(index, button) {
+                if (this.recordingButton === button) {
+                    // Stop recording
+                    this.stopRecording();
+                } else {
+                    // Start recording
+                    if (this.recordingButton) {
+                        this.stopRecording();
+                    }
+                    await this.startRecording(index, button);
+                }
+            }
+
+            async startRecording(index, button) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                    // Use compressed audio format for smaller file sizes
+                    let options = {};
+                    if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+                        options.mimeType = 'audio/webm;codecs=opus';
+                    } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+                        options.mimeType = 'audio/mp4';
+                    } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+                        options.mimeType = 'audio/webm';
+                    }
+
+                    this.mediaRecorder = new MediaRecorder(stream, options);
+                    this.audioChunks = [];
+                    this.recordingButton = button;
+
+                    button.classList.add('recording');
+                    button.textContent = 'Recording...';
+
+                    this.mediaRecorder.ondataavailable = (event) => {
+                        this.audioChunks.push(event.data);
+                    };
+
+                    this.mediaRecorder.onstop = async () => {
+                        const processingStartTime = performance.now();
+                        console.log('🎵 Starting audio processing...');
+
+                        const mimeType = this.mediaRecorder.mimeType || 'audio/webm';
+                        const audioBlob = new Blob(this.audioChunks, { type: mimeType });
+                        console.log(`📦 Audio blob created: ${(audioBlob.size / 1024).toFixed(1)}KB, type: ${mimeType}`);
+
+                        // Show processing state
+                        button.classList.remove('recording');
+                        button.classList.add('processing');
+                        button.textContent = 'Processing...';
+                        button.disabled = true;
+
+                        // Trim silence from the audio
+                        const trimStartTime = performance.now();
+                        const trimmedBlob = await this.trimSilence(audioBlob);
+                        const trimEndTime = performance.now();
+                        console.log(`✂️ Audio trimming completed in ${(trimEndTime - trimStartTime).toFixed(0)}ms`);
+                        console.log(`📦 Trimmed blob: ${(trimmedBlob.size / 1024).toFixed(1)}KB (${((trimmedBlob.size / audioBlob.size) * 100).toFixed(1)}% of original)`);
+
+                        const audioUrl = URL.createObjectURL(trimmedBlob);
+
+                        const titleInput = document.querySelector(`.sound-title-input[data-index="${index}"]`);
+                        let title = titleInput.value.trim() || `Sound ${index + 1}`;
+
+                        this.sounds[index] = {
+                            title: title,
+                            url: audioUrl,
+                            audio: new Audio(audioUrl)
+                        };
+
+                        // Remove processing state and enable button
+                        button.classList.remove('processing');
+                        button.classList.add('has-sound');
+                        button.textContent = title;
+                        button.disabled = false;
+                        if (!titleInput.value.trim()) {
+                            titleInput.value = title;
+                        }
+
+                        // Show drag, edit and clear buttons since we now have a sound
+                        const dragBtn = document.querySelector(`.drag-btn[data-index="${index}"]`);
+                        const editBtn = document.querySelector(`.edit-btn[data-index="${index}"]`);
+                        const clearBtn = document.querySelector(`.clear-btn[data-index="${index}"]`);
+
+                        if (dragBtn) {
+                            dragBtn.classList.add('has-sound');
+                            if (this.isRecordMode) {
+                                dragBtn.classList.add('record-mode');
+                            }
+                        }
+                        if (editBtn) {
+                            editBtn.classList.add('has-sound');
+                            if (this.isRecordMode) {
+                                editBtn.classList.add('record-mode');
+                            }
+                        }
+                        if (clearBtn) {
+                            clearBtn.classList.add('has-sound');
+                            if (this.isRecordMode) {
+                                clearBtn.classList.add('record-mode');
+                            }
+                        }
+
+                        this.recordingButton = null;
+
+                        // Save to storage
+                        const saveStartTime = performance.now();
+                        await this.saveToStorage();
+                        const saveEndTime = performance.now();
+                        console.log(`💾 Storage save completed in ${(saveEndTime - saveStartTime).toFixed(0)}ms`);
+
+                        // Update storage summary
+                        const summaryStartTime = performance.now();
+                        await this.updateStorageSummary();
+                        const summaryEndTime = performance.now();
+                        console.log(`📊 Storage summary updated in ${(summaryEndTime - summaryStartTime).toFixed(0)}ms`);
+
+                        const totalProcessingTime = performance.now() - processingStartTime;
+                        console.log(`🏁 Total processing completed in ${totalProcessingTime.toFixed(0)}ms`);
+
+                        // Stop all tracks
+                        stream.getTracks().forEach(track => track.stop());
+                    };
+
+                    this.mediaRecorder.start();
+                } catch (error) {
+                    alert('Could not access microphone. Please allow microphone access.');
+                    console.error('Error accessing microphone:', error);
+                }
+            }
+
+            stopRecording() {
+                if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+                    this.mediaRecorder.stop();
+                }
+            }
+
+            async trimSilence(audioBlob) {
+                try {
+                    const decodeStartTime = performance.now();
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const arrayBuffer = await audioBlob.arrayBuffer();
+                    const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                    const decodeEndTime = performance.now();
+                    console.log(`  🔊 Audio decode completed in ${(decodeEndTime - decodeStartTime).toFixed(0)}ms (${audioBuffer.duration.toFixed(2)}s, ${audioBuffer.sampleRate}Hz)`);
+
+                    const channelData = audioBuffer.getChannelData(0);
+                    const sampleRate = audioBuffer.sampleRate;
+                    const threshold = 0.01; // Silence threshold (adjust as needed)
+
+                    // Find start of audio (first non-silent sample)
+                    let startIndex = 0;
+                    for (let i = 0; i < channelData.length; i++) {
+                        if (Math.abs(channelData[i]) > threshold) {
+                            startIndex = Math.max(0, i - Math.floor(sampleRate * 0.1)); // Keep 0.1s before
+                            break;
+                        }
+                    }
+
+                    // Find end of audio (last non-silent sample)
+                    let endIndex = channelData.length - 1;
+                    for (let i = channelData.length - 1; i >= 0; i--) {
+                        if (Math.abs(channelData[i]) > threshold) {
+                            endIndex = Math.min(channelData.length - 1, i + Math.floor(sampleRate * 0.1)); // Keep 0.1s after
+                            break;
+                        }
+                    }
+
+                    // If no audio found, return original
+                    if (startIndex >= endIndex) {
+                        return audioBlob;
+                    }
+
+                    // Create trimmed audio buffer
+                    const trimmedLength = endIndex - startIndex + 1;
+                    const trimmedBuffer = audioContext.createBuffer(
+                        audioBuffer.numberOfChannels,
+                        trimmedLength,
+                        sampleRate
+                    );
+
+                    for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
+                        const originalData = audioBuffer.getChannelData(channel);
+                        const trimmedData = trimmedBuffer.getChannelData(channel);
+
+                        for (let i = 0; i < trimmedLength; i++) {
+                            trimmedData[i] = originalData[startIndex + i];
+                        }
+                    }
+
+                    // Convert back to blob
+                    const convertStartTime = performance.now();
+                    const result = await this.audioBufferToBlob(trimmedBuffer);
+                    const convertEndTime = performance.now();
+                    console.log(`  🔄 Audio buffer to blob conversion completed in ${(convertEndTime - convertStartTime).toFixed(0)}ms`);
+                    return result;
+                } catch (error) {
+                    console.error('Error trimming audio:', error);
+                    return audioBlob; // Return original if trimming fails
+                }
+            }
+
+            async audioBufferToBlob(audioBuffer) {
+                const numberOfChannels = audioBuffer.numberOfChannels;
+                const sampleRate = audioBuffer.sampleRate;
+                const length = audioBuffer.length;
+
+                // Create WAV file
+                const arrayBuffer = new ArrayBuffer(44 + length * numberOfChannels * 2);
+                const view = new DataView(arrayBuffer);
+
+                // WAV header
+                const writeString = (offset, string) => {
+                    for (let i = 0; i < string.length; i++) {
+                        view.setUint8(offset + i, string.charCodeAt(i));
+                    }
+                };
+
+                writeString(0, 'RIFF');
+                view.setUint32(4, 36 + length * numberOfChannels * 2, true);
+                writeString(8, 'WAVE');
+                writeString(12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);
+                view.setUint16(22, numberOfChannels, true);
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, sampleRate * numberOfChannels * 2, true);
+                view.setUint16(32, numberOfChannels * 2, true);
+                view.setUint16(34, 16, true);
+                writeString(36, 'data');
+                view.setUint32(40, length * numberOfChannels * 2, true);
+
+                // Convert float samples to 16-bit PCM
+                let offset = 44;
+                for (let i = 0; i < length; i++) {
+                    for (let channel = 0; channel < numberOfChannels; channel++) {
+                        const sample = Math.max(-1, Math.min(1, audioBuffer.getChannelData(channel)[i]));
+                        view.setInt16(offset, sample * 0x7FFF, true);
+                        offset += 2;
+                    }
+                }
+
+                return new Blob([arrayBuffer], { type: 'audio/wav' });
+            }
+
+            handleTitleChange(index, newTitle, button) {
+                if (this.sounds[index]) {
+                    this.sounds[index].title = newTitle;
+                    button.textContent = newTitle;
+                    // Save to storage when title changes
+                    this.saveToStorage();
+                }
+            }
+
+            clearSound(index) {
+                if (this.sounds[index]) {
+                    // Clean up the audio URL
+                    URL.revokeObjectURL(this.sounds[index].url);
+                    delete this.sounds[index];
+
+                    // Save to storage
+                    this.saveToStorage();
+
+                    // Update storage summary
+                    this.updateStorageSummary();
+
+                    // Update the UI
+                    this.createButtons();
+                }
+            }
+
+            async initDB() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open('SoundboardDB', 1);
+
+                    request.onerror = () => reject(request.error);
+                    request.onsuccess = () => resolve(request.result);
+
+                    request.onupgradeneeded = (event) => {
+                        const db = event.target.result;
+
+                        // Create sounds store
+                        if (!db.objectStoreNames.contains('sounds')) {
+                            const soundsStore = db.createObjectStore('sounds', { keyPath: 'index' });
+                            soundsStore.createIndex('title', 'title', { unique: false });
+                        }
+
+                        // Create settings store
+                        if (!db.objectStoreNames.contains('settings')) {
+                            db.createObjectStore('settings', { keyPath: 'key' });
+                        }
+                    };
+                });
+            }
+
+            async loadFromStorage() {
+                try {
+                    const db = await this.initDB();
+
+                    // Load button count
+                    const settingsTransaction = db.transaction(['settings'], 'readonly');
+                    const settingsStore = settingsTransaction.objectStore('settings');
+
+                    const buttonCountResult = await new Promise((resolve, reject) => {
+                        const request = settingsStore.get('buttonCount');
+                        request.onsuccess = () => resolve(request.result);
+                        request.onerror = () => reject(request.error);
+                    });
+
+                    if (buttonCountResult) {
+                        this.buttonCount = buttonCountResult.value;
+                        if (this.buttonCountDisplay) {
+                            this.buttonCountDisplay.textContent = this.buttonCount;
+                        }
+                    }
+
+                    // Load sounds
+                    const soundsTransaction = db.transaction(['sounds'], 'readonly');
+                    const soundsStore = soundsTransaction.objectStore('sounds');
+
+                    const soundsData = await new Promise((resolve, reject) => {
+                        const request = soundsStore.getAll();
+                        request.onsuccess = () => resolve(request.result);
+                        request.onerror = () => reject(request.error);
+                    });
+
+                    for (const soundData of soundsData) {
+                        try {
+                            // Create blob URL from stored blob
+                            const url = URL.createObjectURL(soundData.audioBlob);
+
+                            this.sounds[soundData.index] = {
+                                title: soundData.title,
+                                url: url,
+                                audio: new Audio(url)
+                            };
+                        } catch (error) {
+                            console.error('Error restoring sound:', error);
+                        }
+                    }
+
+                    // Update UI after loading
+                    this.createButtons();
+
+                    // Update storage summary
+                    this.updateStorageSummary();
+
+                } catch (error) {
+                    console.error('Error loading from IndexedDB:', error);
+                    // Fallback to localStorage if IndexedDB fails
+                    this.loadFromLocalStorage();
+                }
+            }
+
+            async loadFromLocalStorage() {
+                // Fallback method for older data or if IndexedDB fails
+                try {
+                    const savedButtonCount = localStorage.getItem('soundboard-buttonCount');
+                    if (savedButtonCount) {
+                        this.buttonCount = parseInt(savedButtonCount);
+                        if (this.buttonCountDisplay) {
+                            this.buttonCountDisplay.textContent = this.buttonCount;
+                        }
+                    }
+
+                    const savedSounds = localStorage.getItem('soundboard-sounds');
+                    if (savedSounds) {
+                        const soundsData = JSON.parse(savedSounds);
+
+                        for (const [index, soundData] of Object.entries(soundsData)) {
+                            if (soundData.audioData) {
+                                try {
+                                    const byteCharacters = atob(soundData.audioData);
+                                    const byteNumbers = new Array(byteCharacters.length);
+                                    for (let i = 0; i < byteCharacters.length; i++) {
+                                        byteNumbers[i] = byteCharacters.charCodeAt(i);
+                                    }
+                                    const byteArray = new Uint8Array(byteNumbers);
+                                    const blob = new Blob([byteArray], { type: 'audio/webm' });
+                                    const url = URL.createObjectURL(blob);
+
+                                    this.sounds[parseInt(index)] = {
+                                        title: soundData.title,
+                                        url: url,
+                                        audio: new Audio(url)
+                                    };
+                                } catch (error) {
+                                    console.error('Error restoring sound:', error);
+                                }
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error loading from localStorage:', error);
+                }
+            }
+
+            async saveToStorage() {
+                try {
+                    const dbStartTime = performance.now();
+                    const db = await this.initDB();
+                    const dbEndTime = performance.now();
+                    console.log(`  🗄️ IndexedDB init completed in ${(dbEndTime - dbStartTime).toFixed(0)}ms`);
+
+                    // Save button count
+                    const settingsTransaction = db.transaction(['settings'], 'readwrite');
+                    const settingsStore = settingsTransaction.objectStore('settings');
+                    settingsStore.put({ key: 'buttonCount', value: this.buttonCount });
+
+                    // Wait for settings transaction to complete
+                    await new Promise((resolve, reject) => {
+                        settingsTransaction.oncomplete = () => resolve();
+                        settingsTransaction.onerror = () => reject(settingsTransaction.error);
+                    });
+
+                    // Prepare all sound data first
+                    const prepareStartTime = performance.now();
+                    const soundsData = [];
+                    for (const [index, sound] of Object.entries(this.sounds)) {
+                        try {
+                            const response = await fetch(sound.url);
+                            const blob = await response.blob();
+
+                            soundsData.push({
+                                index: parseInt(index),
+                                title: sound.title,
+                                audioBlob: blob
+                            });
+                        } catch (error) {
+                            console.error('Error preparing sound data:', error);
+                        }
+                    }
+                    const prepareEndTime = performance.now();
+                    console.log(`  📋 Sound data preparation completed in ${(prepareEndTime - prepareStartTime).toFixed(0)}ms (${soundsData.length} sounds)`);
+
+                    // Save all sounds in a single transaction
+                    const soundsTransaction = db.transaction(['sounds'], 'readwrite');
+                    const soundsStore = soundsTransaction.objectStore('sounds');
+
+                    // Clear existing sounds
+                    soundsStore.clear();
+
+                    // Add all sounds to the transaction
+                    for (const soundData of soundsData) {
+                        soundsStore.put(soundData);
+                    }
+
+                    // Wait for sounds transaction to complete
+                    const transactionStartTime = performance.now();
+                    await new Promise((resolve, reject) => {
+                        soundsTransaction.oncomplete = () => resolve();
+                        soundsTransaction.onerror = () => reject(soundsTransaction.error);
+                    });
+                    const transactionEndTime = performance.now();
+                    console.log(`  💾 IndexedDB transaction completed in ${(transactionEndTime - transactionStartTime).toFixed(0)}ms`);
+
+                } catch (error) {
+                    console.error('Error saving to IndexedDB:', error);
+                    // Fallback to localStorage
+                    this.saveToLocalStorage();
+                }
+            }
+
+            async saveToLocalStorage() {
+                // Fallback method for compatibility
+                try {
+                    localStorage.setItem('soundboard-buttonCount', this.buttonCount.toString());
+
+                    const soundsData = {};
+                    for (const [index, sound] of Object.entries(this.sounds)) {
+                        try {
+                            const response = await fetch(sound.url);
+                            const blob = await response.blob();
+                            const arrayBuffer = await blob.arrayBuffer();
+                            const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+
+                            soundsData[index] = {
+                                title: sound.title,
+                                audioData: base64
+                            };
+                        } catch (error) {
+                            console.error('Error saving sound:', error);
+                        }
+                    }
+
+                    localStorage.setItem('soundboard-sounds', JSON.stringify(soundsData));
+                } catch (error) {
+                    console.error('Error saving to localStorage:', error);
+                }
+            }
+
+            async getStorageEstimate() {
+                try {
+                    if ('storage' in navigator && 'estimate' in navigator.storage) {
+                        return await navigator.storage.estimate();
+                    }
+                    return null;
+                } catch (error) {
+                    console.error('Error getting storage estimate:', error);
+                    return null;
+                }
+            }
+
+            async calculateSoundsSize() {
+                let totalSize = 0;
+                for (const sound of Object.values(this.sounds)) {
+                    try {
+                        const response = await fetch(sound.url);
+                        const blob = await response.blob();
+                        totalSize += blob.size;
+                    } catch (error) {
+                        console.error('Error calculating sound size:', error);
+                    }
+                }
+                return totalSize;
+            }
+
+            formatBytes(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+            }
+
+            async updateStorageSummary() {
+                try {
+                    const estimate = await this.getStorageEstimate();
+                    const soundsSize = await this.calculateSoundsSize();
+
+                    const soundCount = Object.keys(this.sounds).length;
+
+                    if (estimate && estimate.quota && estimate.usage !== undefined) {
+                        // Using IndexedDB with storage API
+                        const usedPercent = (estimate.usage / estimate.quota) * 100;
+
+                        this.storageUsed.style.width = `${Math.min(usedPercent, 100)}%`;
+                        this.storageText.textContent = `${this.formatBytes(soundsSize)} sounds`;
+
+                        // Change color based on usage
+                        if (usedPercent > 90) {
+                            this.storageUsed.style.background = '#f44336';
+                        } else if (usedPercent > 70) {
+                            this.storageUsed.style.background = '#FF9800';
+                        } else {
+                            this.storageUsed.style.background = '#4CAF50';
+                        }
+                    } else {
+                        // Fallback for browsers without storage API
+                        const estimatedCapacity = 50 * 1024 * 1024; // Rough estimate: 50MB
+                        const usedPercent = (soundsSize / estimatedCapacity) * 100;
+
+                        this.storageUsed.style.width = `${Math.min(usedPercent, 100)}%`;
+                        this.storageText.textContent = `${this.formatBytes(soundsSize)} sounds`;
+
+                        if (usedPercent > 90) {
+                            this.storageUsed.style.background = '#f44336';
+                        } else if (usedPercent > 70) {
+                            this.storageUsed.style.background = '#FF9800';
+                        } else {
+                            this.storageUsed.style.background = '#4CAF50';
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error updating storage summary:', error);
+                    const soundCount = Object.keys(this.sounds).length;
+                    this.storageText.textContent = soundCount > 0 ? `${soundCount} sounds` : 'No sounds';
+                    this.storageUsed.style.width = '0%';
+                }
+            }
+
+            initSortable() {
+                if (this.sortable) {
+                    this.sortable.destroy();
+                }
+
+                this.sortable = new Sortable(this.soundboard, {
+                    handle: '.drag-btn',
+                    animation: 150,
+                    ghostClass: 'sortable-ghost',
+                    chosenClass: 'sortable-chosen',
+                    dragClass: 'sortable-drag',
+                    disabled: !this.isRecordMode,
+                    filter: (evt, item) => {
+                        // Only allow dragging items that have sounds
+                        const index = parseInt(item.dataset.soundIndex);
+                        return !this.sounds[index];
+                    },
+                    onEnd: (evt) => {
+                        const oldIndex = evt.oldIndex;
+                        const newIndex = evt.newIndex;
+
+                        if (oldIndex !== newIndex) {
+                            this.reorderSounds(oldIndex, newIndex);
+                        }
+                    }
+                });
+            }
+
+            reorderSounds(oldIndex, newIndex) {
+                // Get all sound items in their current order
+                const soundItems = Array.from(document.querySelectorAll('.sound-item'));
+                const newSoundsOrder = {};
+
+                // Create a mapping of the new order
+                soundItems.forEach((item, visualIndex) => {
+                    const originalIndex = parseInt(item.dataset.soundIndex);
+                    if (this.sounds[originalIndex]) {
+                        newSoundsOrder[visualIndex] = this.sounds[originalIndex];
+                    }
+                });
+
+                // Clear the old sounds and apply the new order
+                this.sounds = {};
+                Object.keys(newSoundsOrder).forEach(index => {
+                    this.sounds[parseInt(index)] = newSoundsOrder[index];
+                });
+
+                // Save and refresh UI
+                this.saveToStorage();
+                this.createButtons();
+                this.updateStorageSummary();
+            }
+
+
+
+            playSound(index, button) {
+                if (this.sounds[index]) {
+                    const audio = this.sounds[index].audio;
+
+                    // Stop any currently playing sounds
+                    Object.values(this.sounds).forEach(sound => {
+                        if (sound.audio) {
+                            sound.audio.pause();
+                            sound.audio.currentTime = 0;
+                        }
+                    });
+
+                    // Remove playing class from all buttons
+                    document.querySelectorAll('.sound-btn.playing').forEach(btn => {
+                        btn.classList.remove('playing');
+                    });
+
+                    // Play the sound
+                    button.classList.add('playing');
+                    audio.play();
+
+                    audio.onended = () => {
+                        button.classList.remove('playing');
+                    };
+                }
+            }
+
+            async openAudioEditor(index) {
+                if (!this.sounds[index]) return;
+
+                this.currentEditIndex = index;
+                this.audioEditorModal.classList.add('active');
+
+                try {
+                    // Load and decode audio
+                    const response = await fetch(this.sounds[index].url);
+                    const arrayBuffer = await response.arrayBuffer();
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.originalAudioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+
+                    // Reset trim values
+                    this.trimStart = 0;
+                    this.trimEnd = 1;
+
+                    // Draw waveform and setup controls
+                    this.drawWaveform();
+                    this.updateSliderPosition();
+                    this.updateTimeLabels();
+                } catch (error) {
+                    console.error('Error loading audio for editing:', error);
+                    alert('Error loading audio for editing');
+                    this.closeAudioEditor();
+                }
+            }
+
+            closeAudioEditor() {
+                this.audioEditorModal.classList.remove('active');
+                this.currentEditIndex = null;
+                this.originalAudioBuffer = null;
+                if (this.previewAudio) {
+                    this.previewAudio.pause();
+                    this.previewAudio = null;
+                }
+                this.hidePlaybackLine();
+            }
+
+            drawWaveform() {
+                const canvas = this.waveformCanvas;
+                const ctx = canvas.getContext('2d');
+                const container = canvas.parentElement;
+
+                // Set canvas size
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight;
+
+                const width = canvas.width;
+                const height = canvas.height;
+
+                // Clear canvas
+                ctx.fillStyle = '#1a1a1a';
+                ctx.fillRect(0, 0, width, height);
+
+                if (!this.originalAudioBuffer) return;
+
+                const channelData = this.originalAudioBuffer.getChannelData(0);
+                const samples = channelData.length;
+                const samplesPerPixel = Math.floor(samples / width);
+
+                ctx.fillStyle = '#4CAF50';
+                ctx.strokeStyle = '#4CAF50';
+                ctx.lineWidth = 1;
+
+                // Draw waveform
+                for (let x = 0; x < width; x++) {
+                    const startSample = x * samplesPerPixel;
+                    const endSample = Math.min(startSample + samplesPerPixel, samples);
+
+                    let min = 0;
+                    let max = 0;
+
+                    for (let i = startSample; i < endSample; i++) {
+                        const sample = channelData[i];
+                        if (sample > max) max = sample;
+                        if (sample < min) min = sample;
+                    }
+
+                    const yMax = (height / 2) - (max * height / 2);
+                    const yMin = (height / 2) - (min * height / 2);
+
+                    ctx.beginPath();
+                    ctx.moveTo(x, yMax);
+                    ctx.lineTo(x, yMin);
+                    ctx.stroke();
+                }
+
+                // Draw trim indicators
+                this.drawTrimIndicators();
+            }
+
+            drawTrimIndicators() {
+                const canvas = this.waveformCanvas;
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width;
+                const height = canvas.height;
+
+                // Draw trim overlay
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+
+                // Left trim area
+                const leftTrimWidth = this.trimStart * width;
+                ctx.fillRect(0, 0, leftTrimWidth, height);
+
+                // Right trim area
+                const rightTrimStart = this.trimEnd * width;
+                ctx.fillRect(rightTrimStart, 0, width - rightTrimStart, height);
+
+                // Draw trim lines
+                ctx.strokeStyle = '#f44336';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.moveTo(leftTrimWidth, 0);
+                ctx.lineTo(leftTrimWidth, height);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(rightTrimStart, 0);
+                ctx.lineTo(rightTrimStart, height);
+                ctx.stroke();
+            }
+
+            bindSliderEvents() {
+                let isDragging = false;
+                let currentHandle = null;
+
+                const handleMouseDown = (e) => {
+                    isDragging = true;
+                    currentHandle = e.target.dataset.handle;
+                    e.preventDefault();
+                };
+
+                const handleMouseMove = (e) => {
+                    if (!isDragging || !currentHandle) return;
+
+                    const rect = this.trimSlider.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const percentage = Math.max(0, Math.min(1, x / rect.width));
+
+                    if (currentHandle === 'start') {
+                        this.trimStart = Math.min(percentage, this.trimEnd - 0.01);
+                    } else if (currentHandle === 'end') {
+                        this.trimEnd = Math.max(percentage, this.trimStart + 0.01);
+                    }
+
+                    this.updateSliderPosition();
+                    this.updateTimeLabels();
+                    this.drawWaveform();
+                };
+
+                const handleMouseUp = () => {
+                    isDragging = false;
+                    currentHandle = null;
+                };
+
+                this.startHandle.addEventListener('mousedown', handleMouseDown);
+                this.endHandle.addEventListener('mousedown', handleMouseDown);
+                document.addEventListener('mousemove', handleMouseMove);
+                document.addEventListener('mouseup', handleMouseUp);
+
+                // Touch events for mobile
+                this.startHandle.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    handleMouseDown({ target: e.target, preventDefault: () => { } });
+                });
+
+                this.endHandle.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    handleMouseDown({ target: e.target, preventDefault: () => { } });
+                });
+
+                document.addEventListener('touchmove', (e) => {
+                    if (!isDragging) return;
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    handleMouseMove({ clientX: touch.clientX });
+                });
+
+                document.addEventListener('touchend', handleMouseUp);
+            }
+
+            updateSliderPosition() {
+                const sliderWidth = this.trimSlider.clientWidth;
+
+                this.startHandle.style.left = `${this.trimStart * 100}%`;
+                this.endHandle.style.left = `${this.trimEnd * 100}%`;
+
+                this.sliderRange.style.left = `${this.trimStart * 100}%`;
+                this.sliderRange.style.width = `${(this.trimEnd - this.trimStart) * 100}%`;
+            }
+
+            updateTimeLabels() {
+                if (!this.originalAudioBuffer) return;
+
+                const duration = this.originalAudioBuffer.duration;
+                const startTime = this.trimStart * duration;
+                const endTime = this.trimEnd * duration;
+
+                this.startTimeLabel.textContent = this.formatTime(startTime);
+                this.endTimeLabel.textContent = this.formatTime(endTime);
+            }
+
+            formatTime(seconds) {
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            }
+
+            async playPreview() {
+                if (!this.originalAudioBuffer) return;
+
+                try {
+                    // Stop any existing preview
+                    if (this.previewAudio) {
+                        this.previewAudio.pause();
+                        this.hidePlaybackLine();
+                    }
+
+                    // Create trimmed audio for preview
+                    const trimmedBuffer = await this.createTrimmedBuffer();
+                    const trimmedBlob = await this.audioBufferToBlob(trimmedBuffer);
+                    const trimmedUrl = URL.createObjectURL(trimmedBlob);
+
+                    this.previewAudio = new Audio(trimmedUrl);
+
+                    // Show playback line
+                    this.showPlaybackLine();
+
+                    // Start animation after audio begins playing
+                    this.previewAudio.addEventListener('play', () => {
+                        console.log('Audio started playing, beginning animation');
+                        this.animatePlaybackLine();
+                    });
+
+                    this.previewAudio.play();
+
+                    this.playPreviewBtn.textContent = 'Playing...';
+                    this.previewAudio.onended = () => {
+                        this.playPreviewBtn.textContent = 'Play Preview';
+                        this.hidePlaybackLine();
+                        URL.revokeObjectURL(trimmedUrl);
+                    };
+                } catch (error) {
+                    console.error('Error playing preview:', error);
+                }
+            }
+
+            showPlaybackLine() {
+                if (this.playbackLine) {
+                    this.playbackLine.style.display = 'block';
+                    this.playbackLine.style.left = `${this.trimStart * 100}%`;
+                }
+            }
+
+            hidePlaybackLine() {
+                if (this.playbackLine) {
+                    this.playbackLine.style.display = 'none';
+                }
+                if (this.playbackAnimationFrame) {
+                    cancelAnimationFrame(this.playbackAnimationFrame);
+                    this.playbackAnimationFrame = null;
+                }
+            }
+
+            animatePlaybackLine() {
+                if (!this.previewAudio || !this.playbackLine) {
+                    console.log('Missing previewAudio or playbackLine');
+                    return;
+                }
+
+                console.log('Starting playback line animation');
+
+                const updatePosition = () => {
+                    if (this.previewAudio && !this.previewAudio.paused && !this.previewAudio.ended) {
+                        const currentTime = this.previewAudio.currentTime;
+                        const duration = this.previewAudio.duration;
+
+                        if (duration > 0) {
+                            // Calculate position within the trimmed section
+                            const progress = currentTime / duration;
+                            const trimmedWidth = this.trimEnd - this.trimStart;
+                            const position = this.trimStart + (progress * trimmedWidth);
+
+                            this.playbackLine.style.left = `${position * 100}%`;
+                        }
+
+                        this.playbackAnimationFrame = requestAnimationFrame(updatePosition);
+                    } else {
+                        console.log('Animation stopped - audio paused or ended');
+                    }
+                };
+
+                // Start the animation loop
+                this.playbackAnimationFrame = requestAnimationFrame(updatePosition);
+            }
+
+            async createTrimmedBuffer() {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const originalBuffer = this.originalAudioBuffer;
+                const sampleRate = originalBuffer.sampleRate;
+
+                const startSample = Math.floor(this.trimStart * originalBuffer.length);
+                const endSample = Math.floor(this.trimEnd * originalBuffer.length);
+                const trimmedLength = endSample - startSample;
+
+                const trimmedBuffer = audioContext.createBuffer(
+                    originalBuffer.numberOfChannels,
+                    trimmedLength,
+                    sampleRate
+                );
+
+                for (let channel = 0; channel < originalBuffer.numberOfChannels; channel++) {
+                    const originalData = originalBuffer.getChannelData(channel);
+                    const trimmedData = trimmedBuffer.getChannelData(channel);
+
+                    for (let i = 0; i < trimmedLength; i++) {
+                        trimmedData[i] = originalData[startSample + i];
+                    }
+                }
+
+                return trimmedBuffer;
+            }
+
+            async applyTrim() {
+                if (!this.originalAudioBuffer || this.currentEditIndex === null) return;
+
+                try {
+                    // Create trimmed audio
+                    const trimmedBuffer = await this.createTrimmedBuffer();
+                    const trimmedBlob = await this.audioBufferToBlob(trimmedBuffer);
+                    const trimmedUrl = URL.createObjectURL(trimmedBlob);
+
+                    // Update the sound
+                    const sound = this.sounds[this.currentEditIndex];
+                    URL.revokeObjectURL(sound.url); // Clean up old URL
+                    sound.url = trimmedUrl;
+                    sound.audio = new Audio(trimmedUrl);
+
+                    // Save to storage
+                    await this.saveToStorage();
+
+                    this.closeAudioEditor();
+                    // alert('Audio trimmed successfully!');
+                } catch (error) {
+                    console.error('Error applying trim:', error);
+                    alert('Error applying trim');
+                }
+            }
+        }
+
+        // Initialize the soundboard when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new Soundboard();
+        });
+    </script>
+</body>
+
+</html>
